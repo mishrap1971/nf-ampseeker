@@ -74,9 +74,11 @@ workflow ANALYSIS {
     // Allele frequencies per cohort (reads both the target and the amplicon VCF)
     if ( paramBoolean(params.analysis_allele_frequencies) ) {
         def ch_bed = Channel.value( file(params.targets, checkIfExists: false) )
+        // GFF (optional) gives gene names for the plot labels; without it the labels use snpEff's gene names
+        def gff_files = params.reference_gff3 ? [ file(params.reference_gff3, checkIfExists: false) ] : []
         ch_in = metadata_qcpass.combine(annot_targets).combine(annot_amplicons).combine(ch_bed)
             .map { meta_f, targets_f, amplicons_f, bed_f ->
-                def files = [ meta_f, targets_f, amplicons_f, bed_f ]
+                def files = [ meta_f, targets_f, amplicons_f, bed_f ] + gff_files
                 tuple(
                     'allele-frequencies',
                     file("${projectDir}/assets/notebooks/allele-frequencies.ipynb"),
@@ -86,6 +88,7 @@ workflow ANALYSIS {
                         metadata_path: inputRef(files, meta_f), platform: platform, dataset: dataset,
                         wkdir: '.', bed_path: inputRef(files, bed_f), cohort_cols: cohort_cols,
                         vcf_path: inputRef(files, targets_f),
+                        gff_path: gff_files ? inputRef(files, gff_files[0]) : '',
                     ]
                 )
             }

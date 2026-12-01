@@ -71,6 +71,21 @@ def validateParams() {
         error "A metadata file must be provided for nanopore data (--metadata), " +
               "and must contain an 'fq1' column pointing to FASTQ files."
     }
+    // Check the Clair3 model up front: a wrong path would otherwise fail every sample, and failed Clair3 samples are skipped.
+    if ( params.platform == 'nanopore' && !workflow.stubRun ) {
+        if ( !params.clair3_model_path ) {
+            error "--clair3_model_path is required for nanopore data (a Clair3 PyTorch model folder with pileup.pt and full_alignment.pt)."
+        }
+        def model_dir = file(params.clair3_model_path)
+        def missing   = ['pileup.pt', 'full_alignment.pt'].findAll { !model_dir.resolve(it).exists() }
+        if ( !model_dir.isDirectory() ) {
+            error "Clair3 model folder not found: ${model_dir}\nCheck --clair3_model_path (relative paths are read from the folder you launch from)."
+        }
+        if ( missing ) {
+            error "Clair3 model folder ${model_dir} is missing ${missing.join(' and ')}.\n" +
+                  "Clair3 2.0 needs a PyTorch model; older TensorFlow models (pileup.index, pileup.data-*) do not work. See docs/usage.md."
+        }
+    }
     if ( params.platform == 'illumina' && !from_bcl && !params.metadata ) {
         error "When from_bcl is false, a metadata file must be provided (--metadata)."
     }

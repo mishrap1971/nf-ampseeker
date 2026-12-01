@@ -13,10 +13,12 @@ from allele_frequencies import (
     vcf_to_snp_dataframe,
     calculate_frequencies_cohort,
     plot_allele_frequencies,
+    gene_names_from_gff,
 )
 
 from population_structure import (
     plot_pca,
+    plot_pca_2d,
     compute_njt_inputs,
     run_njt_analysis,
 )

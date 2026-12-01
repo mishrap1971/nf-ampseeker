@@ -1,3 +1,8 @@
+import gzip
+import os
+import re
+import urllib.parse
+
 import numpy as np
 import pandas as pd
 import plotly.express as px
@@ -63,7 +68,57 @@ def vcf_to_snp_dataframe(vcf_path, metadata, platform, filter_missing=None):
     
     return snp_df, geno
 
-def calculate_frequencies_cohort(snp_df, metadata, geno, cohort_col, af_filter, missense_filter):
+def gene_names_from_gff(gff_path, max_len=40):
+    """Map gene IDs to gene names from a GFF3 file.
+
+    Uses the gene's ``Name`` attribute when it has one. Otherwise (e.g.
+    VEuPathDB GFFs without names) uses a shortened ``description``: URL
+    escapes decoded, ``[Source:...]`` and ``, transcript variant ...`` removed.
+
+    Parameters
+    ----------
+    gff_path : str or None
+        Path to a GFF3 file (optionally gzipped). Empty or missing gives {}.
+    max_len : int, default=40
+        Names longer than this are shortened, so plot labels stay readable.
+
+    Returns
+    -------
+    dict
+        Gene ID -> gene name.
+    """
+    names = {}
+    if not gff_path or not os.path.exists(gff_path):
+        return names
+
+    opener = gzip.open if str(gff_path).endswith(".gz") else open
+    with opener(gff_path, "rt") as f:
+        for line in f:
+            if line.startswith("#"):
+                continue
+            cols = line.rstrip("\n").split("\t")
+            if len(cols) < 9 or not cols[2].endswith("gene"):
+                continue
+            attrs = dict(kv.split("=", 1) for kv in cols[8].split(";") if "=" in kv)
+            gene_id = attrs.get("ID")
+            if not gene_id:
+                continue
+            name = attrs.get("Name") or attrs.get("description", "")
+            name = urllib.parse.unquote(name)
+            name = re.sub(r"\s*\[Source:.*?\]", "", name)
+            name = re.split(r",\s*transcript variant", name)[0]
+            name = name.split(" | ")[0].strip()
+            if len(name) > max_len:
+                name = name[: max_len - 3].rstrip() + "..."
+            if name:
+                names[gene_id] = name
+                # Ensembl-style IDs ("gene:AGAP004707") are reported without the prefix by snpEff
+                if gene_id.startswith("gene:"):
+                    names[gene_id[len("gene:"):]] = name
+    return names
+
+
+def calculate_frequencies_cohort(snp_df, metadata, geno, cohort_col, af_filter, missense_filter, gene_names=None):
     """Calculate cohort-specific alternate allele frequencies.
 
     Parameters
@@ -81,6 +136,10 @@ def calculate_frequencies_cohort(snp_df, metadata, geno, cohort_col, af_filter, 
         one cohort.
     missense_filter : bool
         Whether to retain only missense variants.
+    gene_names : dict, optional
+        Gene ID -> gene name, from :func:`gene_names_from_gff`. Used for the
+        ``gene_name`` column and the row labels; when a gene ID is not in it,
+        snpEff's gene name is used.
 
     Returns
     -------
@@ -120,8 +179,15 @@ def calculate_frequencies_cohort(snp_df, metadata, geno, cohort_col, af_filter, 
     snp_df = pd.concat([snp_df[['contig', 'pos', 'ref', 'alt']], ann_df], axis=1)
     snp_freq_df = pd.concat([snp_df, freq_df.reset_index()], axis=1)
 
+    # gene name from the GFF if given, else snpEff's gene name (which is the gene ID when the GFF has no Name)
+    gene_names = gene_names or {}
+    gene_id = snp_freq_df.geneID.fillna("")
+    gene_name = gene_id.map(gene_names).fillna(snp_freq_df.gene).fillna("")
+    snp_freq_df.insert(snp_freq_df.columns.get_loc("geneID") + 1, "gene_name", gene_name)
+    gene_label = np.where((gene_name != "") & (gene_name != gene_id), gene_name + " (" + gene_id + ")", gene_id)
+
     snp_freq_df = snp_freq_df.assign(label=
-                  lambda x: x.contig + " | " + x.gene + " | " + x.pos.astype(str) + " | " + x.aa_change.str.replace("p.", "") + " | " + x.alt.fillna(" ")
+                  lambda x: x.contig + " | " + gene_label + " | " + x.pos.astype(str) + " | " + x.aa_change.str.replace("p.", "") + " | " + x.alt.fillna(" ")
                  )
     
     if af_filter:

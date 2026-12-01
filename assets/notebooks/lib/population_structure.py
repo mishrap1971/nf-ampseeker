@@ -54,6 +54,59 @@ def plot_pca(pca_df, colour_column, cohort_columns, dataset,  x='PC1',y='PC2',z=
     return fig
 
 
+def plot_pca_2d(pca_df, colour_column, cohort_columns, dataset, model=None, x='PC1', y='PC2', color_mapping=None, height=500, width=750):
+    """Create a 2D PCA scatter plot (default PC1 vs PC2).
+
+    Parameters
+    ----------
+    pca_df : pandas.DataFrame
+        Dataframe containing PCA coordinates and sample metadata.
+    colour_column : str
+        Column used to colour the points.
+    cohort_columns : list of str
+        Metadata columns to include in hover labels.
+    dataset : str
+        Dataset label used in the plot title.
+    model : optional
+        Fitted PCA model; when given, axis titles show the variance explained.
+    x, y : str, default=("PC1", "PC2")
+        PCA coordinate columns to plot.
+    color_mapping : dict, optional
+        Nested mapping of colour columns to Plotly discrete colour maps.
+    height, width : int
+        Figure size in pixels.
+
+    Returns
+    -------
+    plotly.graph_objects.Figure
+        Interactive 2D scatter plot of PCA coordinates.
+    """
+    labels = {}
+    if model is not None:
+        ratios = np.asarray(model.explained_variance_ratio_)
+        for pc in (x, y):
+            i = int(pc.replace('PC', '')) - 1
+            if i < len(ratios):
+                labels[pc] = f"{pc} ({ratios[i] * 100:.1f}%)"
+
+    fig = px.scatter(
+        pca_df,
+        x=x,
+        y=y,
+        title=f"PCA {dataset} | {x} vs {y} coloured by {colour_column}",
+        color=colour_column,
+        hover_data=cohort_columns + ['sample_id'],
+        color_discrete_map=color_mapping[colour_column] if color_mapping else None,
+        labels=labels,
+        template='simple_white',
+        height=height,
+        width=width,
+    )
+    fig.update_traces(marker=dict(size=9, line=dict(width=0.5, color='DarkSlateGrey')))
+
+    return fig
+
+
 def compute_njt_inputs(geno, metadata, cohort_col):
     """Prepare filtered distances and metadata for neighbour-joining plots.
 

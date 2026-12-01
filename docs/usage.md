@@ -12,7 +12,7 @@
 
 ## Running the pipeline
 
-Run straight from GitHub:
+Run from GitHub:
 
 ```bash
 nextflow run mishrap1971/nf-ampseeker -r main -profile docker [parameters]
@@ -166,8 +166,8 @@ Defaults are in [`nextflow.config`](../nextflow.config).
 | `--targets` | – | BED of target SNPs. Required. |
 | `--reference_name` | – | Reference label. |
 | `--reference_fasta` | – | Reference FASTA. Required. |
-| `--reference_gff3` | – | GFF3, required with `--custom_snpeffdb true`. |
-| `--reference_snpeffdb` | – | snpEff database name, required with `--custom_snpeffdb false`. |
+| `--reference_gff3` | – | GFF3, required with `--custom_snpeffdb true` |
+| `--reference_snpeffdb` | – | snpEff database name, required when `--custom_snpeffdb false`. |
 | `--custom_snpeffdb` | `false` | Build the snpEff database from FASTA + GFF3. |
 | `--clair3_model_path` | – | Nanopore: folder with the Clair3 PyTorch model. |
 

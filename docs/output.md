@@ -35,13 +35,13 @@ every position across the amplified regions.
 
 | File | Contents |
 |---|---|
-| `<sample>.calls.vcf` | Calls for one sample. |
-| `<dataset>.merged.vcf` | All samples merged. |
-| `<dataset>.annot.vcf` | Merged calls annotated by snpEff. **The main result file.** |
-| `<dataset>-snps.xlsx` | Annotated SNPs as a spreadsheet. |
+| `<sample>.calls.vcf` | Calls for one sample |
+| `<dataset>.merged.vcf` | All samples merged |
+| `<dataset>.annot.vcf` | Merged calls annotated by snpEff **The main result file.** |
+| `<dataset>-snps.xlsx` | Annotated SNPs as a spreadsheet |
 
 For nanopore amplicons, `vcfs/amplicons/<sample>.clair3.g.vcf.gz` is the raw Clair3 gVCF,
-and `<sample>.calls.vcf` is the same file with low-depth genotypes set to missing.
+and `<sample>.calls.vcf` is the file with low-depth genotypes set to missing.
 
 `vcfs/annotations/` holds the snpEff database that was built or downloaded.
 
@@ -49,7 +49,7 @@ and `<sample>.calls.vcf` is the same file with low-depth genotypes set to missin
 
 | Path | Contents |
 |---|---|
-| `snp_frequencies_summary.tsv` | Allele frequency of each SNP per cohort, with its snpEff annotation. |
+| `snp_frequencies_summary.tsv` | Allele frequency of each SNP per cohort, with its snpEff annotation and gene name (from `--reference_gff3` when given). |
 | `allele_frequencies_<cohort>.png` | Allele-frequency heatmaps, one per cohort column. |
 | `genetic-diversity/<cohort>.pi.tsv` | Nucleotide diversity (π) per cohort value, and per sample in `samples.pi.tsv`. |
 | `njt_<cohort>.png` | Neighbour-joining trees coloured by cohort column. |
