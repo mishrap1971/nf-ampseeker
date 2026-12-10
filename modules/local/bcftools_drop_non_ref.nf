@@ -1,5 +1,5 @@
 // drops gVCF reference blocks and the <NON_REF> allele from a merged gVCF, leaving a normal VCF.
-// the input is staged as input.vcf so the output (<dataset>.merged.vcf, same name as the input) never overwrites it.
+// the input (VCF or BCF; bcftools detects which) is staged as input.vcf so the output (<dataset>.merged.vcf, same name as the input) never overwrites it.
 
 process BCFTOOLS_DROP_NON_REF {
     tag "${meta.id}/${meta.call_type}"
